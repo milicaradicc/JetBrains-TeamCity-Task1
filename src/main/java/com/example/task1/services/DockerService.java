@@ -21,16 +21,22 @@ public class DockerService {
     }
 
     public String startContainer(int cpuCount) {
+        System.out.println(">>> startContainer called, cpuCount = " + cpuCount);
+
         HostConfig hostConfig = HostConfig.newHostConfig()
                 .withNanoCPUs((long) cpuCount * 1_000_000_000L);
+        System.out.println(">>> hostConfig created");
 
         CreateContainerResponse container = dockerClient
                 .createContainerCmd("ubuntu")
                 .withCmd("sleep", "infinity")
                 .withHostConfig(hostConfig)
                 .exec();
+        System.out.println(">>> container created: " + container.getId());
 
         dockerClient.startContainerCmd(container.getId()).exec();
+        System.out.println(">>> container started");
+
         return container.getId();
     }
 
