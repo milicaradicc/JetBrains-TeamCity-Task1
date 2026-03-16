@@ -13,12 +13,10 @@ public class InfrastructureStack extends Stack {
                 .keyName("executor-key")
                 .build();
 
-        // Koristi default VPC
         IVpc vpc = Vpc.fromLookup(this, "DefaultVpc", VpcLookupOptions.builder()
                 .isDefault(true)
                 .build());
 
-        // Security Group
         SecurityGroup sg = SecurityGroup.Builder.create(this, "ExecutorSG")
                 .vpc(vpc)
                 .allowAllOutbound(true)
@@ -28,7 +26,6 @@ public class InfrastructureStack extends Stack {
         sg.addIngressRule(Peer.anyIpv4(), Port.tcp(22), "SSH");
         sg.addIngressRule(Peer.anyIpv4(), Port.tcp(2375), "Docker API");
 
-        // User Data
         UserData userData = UserData.forLinux();
         userData.addCommands(
                 "apt-get update -y",
@@ -43,7 +40,6 @@ public class InfrastructureStack extends Stack {
                 "docker pull ubuntu:latest"
         );
 
-        // EC2 instanca
         Instance instance = Instance.Builder.create(this, "ExecutorInstance")
                 .instanceType(InstanceType.of(InstanceClass.T3, InstanceSize.MICRO))
                 .machineImage(MachineImage.genericLinux(java.util.Map.of(
@@ -55,7 +51,6 @@ public class InfrastructureStack extends Stack {
                 .userData(userData)
                 .build();
 
-        // Output
         CfnOutput.Builder.create(this, "InstancePublicIp")
                 .value(instance.getInstancePublicIp())
                 .description("EC2 Public IP")

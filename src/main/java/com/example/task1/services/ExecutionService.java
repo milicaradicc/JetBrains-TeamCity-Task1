@@ -14,10 +14,12 @@ public class ExecutionService {
 
     private final ExecutionRepository repository;
     private final DockerService dockerService;
+    private final ContainerPool containerPool;
 
-    public ExecutionService(ExecutionRepository repository, DockerService dockerService) {
+    public ExecutionService(ExecutionRepository repository, DockerService dockerService, ContainerPool containerPool) {
         this.repository = repository;
         this.dockerService = dockerService;
+        this.containerPool = containerPool;
     }
 
     public Execution createExecution(ExecutionRequest request) {
@@ -44,12 +46,10 @@ public class ExecutionService {
         String containerId = null;
 
         try {
+            containerId = containerPool.acquireContainer();
+
             execution.setStatus(Status.IN_PROGRESS);
             repository.save(execution);
-
-            containerId = dockerService.startContainer(execution.getCpuCount());
-
-            waitForContainer(containerId);
 
             String output = dockerService.executeCommand(containerId, execution.getCommand());
 
@@ -64,6 +64,7 @@ public class ExecutionService {
         } finally {
             if (containerId != null) {
                 dockerService.stopContainer(containerId);
+                containerPool.releaseContainer();
             }
         }
     }
